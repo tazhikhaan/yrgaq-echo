@@ -178,8 +178,8 @@ $('copyBtn').onclick = async () => {
   try { await navigator.clipboard.writeText(text); toast('Скопировано без таблиц'); } catch { toast('Браузер не разрешил копирование'); }
 };
 let downloads = null;
-async function saveFile(make, ext) {
-  const name = `ЭхоКГ_${(state.meta.study || 'DEMO').replace(/[^\p{L}\p{N}-]/gu, '_')}.${ext}`;
+async function saveFile(make, ext, base = state.meta.study || 'DEMO') {
+  const name = `ЭхоКГ_${base.replace(/[^\p{L}\p{N}-]/gu, '_')}.${ext}`;
   if (!downloads && window.claude) return toast('Скачивание здесь недоступно. Используйте «Копировать протокол»');
   try {
     const data = await make();
@@ -198,7 +198,15 @@ function renderList() {
   const list = studies.filter(s => !q || [s.meta?.study, s.description, s.conclusion].join(' ').toLowerCase().includes(q));
   $('studyCount').textContent = studies.length || '';
   $('list').innerHTML = list.length ? list.map(s => `<article class="study"><div><b>${esc(s.meta?.study || 'Без номера')}</b> ${esc(s.meta?.date || '')} · ${s.reviewed ? '<span class="ok">проверено врачом</span>' : 'черновик'}${s.aiDraft ? (s.aiDraft === s.conclusion ? ' · текст ИИ без правок' : ' · текст ИИ исправлен') : ''}<p>${esc(s.conclusion || s.description || 'Заключения пока нет')}</p></div><div class="btns"><button data-open="${esc(s.id)}">Открыть</button><button data-del="${esc(s.id)}">Удалить</button></div></article>`).join('') : `<div class="empty">${studies.length ? 'Ничего не найдено.' : 'Сохранённых исследований пока нет. Заполните протокол и нажмите «Сохранить».'}</div>`;
+  renderTable(list);
 }
+function renderTable(list) {
+  $('tableCard').hidden = !list.length;
+  if (!list.length) return;
+  const {head, rows} = studyTable(list), show = v => typeof v === 'number' ? String(v).replace('.', ',') : v;
+  $('table').innerHTML = `<thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr><th scope="row"><button data-open="${esc(list[i].id)}">${esc(r[0] || 'Без номера')}</button></th>${r.slice(1).map(v => `<td${typeof v === 'number' ? ' class="num"' : ''}><div>${esc(show(v))}</div></td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+$('tableBtn').onclick = () => saveFile(() => studiesXlsx(studies), 'xlsx', 'таблица_' + today());
 async function connectStore() {
   const [db, user] = window.claude?.use ? await Promise.all([claude.use('db'), claude.use('user')]) : [];
   const uid = db && user ? await user.id() : null;
@@ -226,7 +234,7 @@ $('saveBtn').onclick = async () => {
   } catch { toast('Не удалось сохранить. Текст остался на экране'); }
   $('saveBtn').disabled = false;
 };
-$('list').onclick = async e => {
+$('list').onclick = $('table').onclick = async e => {
   const {open: o, del} = e.target.dataset, s = studies.find(x => x.id === (o || del));
   if (!s) return;
   if (o) return replaceWith(s);

@@ -109,6 +109,25 @@ const filledGroups = () => GROUPS.map(g => ({title: g.title, items: g.rows.map((
 const metaLine = () => [
   ...META.filter(([id]) => String(state.meta[id] ?? '').trim()).map(([id, label]) => [label.split(',')[0], state.meta[id] + (label.includes(',') ? ' ' + label.split(', ').slice(1).join(', ') : '')]),
   ...(bsa() ? [['ППТ', fmt(bsa(), 2) + ' м²'], ['ИМТ', fmt(bmi(), 1) + ' кг/м²']] : [])];
+// Таблица сохранённых исследований: строка на исследование. all: все показатели, иначе только те, что где-то заполнены.
+function studyTable(list, all) {
+  const was = state, ids = Object.keys(FIELD), seen = {};
+  for (const id of ids) seen[FIELD[id].label] = (seen[FIELD[id].label] || 0) + 1;
+  let data;
+  try {
+    data = list.map(s => {
+      state = {...s, meta: s.meta || {}, values: s.values || {}};
+      const num = v => toNum(v) ?? v ?? '', b = bsa();
+      return {meta: ['study', 'date', 'sex', 'height', 'weight', 'rhythm', 'hr', 'sbp', 'dbp'].map(k => ['study', 'date', 'sex', 'rhythm'].includes(k) ? state.meta[k] || '' : num(state.meta[k])),
+        size: b ? [toNum(fmt(b, 2)), toNum(fmt(bmi(), 1))] : ['', ''], values: Object.fromEntries(ids.map(id => [id, num(shown(id).text)])),
+        end: [s.description || '', s.conclusion || '', s.reviewed ? 'проверено врачом' : 'черновик']};
+    });
+  } finally { state = was; }
+  const use = ids.filter(id => all || data.some(d => d.values[id] !== ''));
+  const name = id => { const f = FIELD[id]; return (seen[f.label] > 1 ? f.group + ': ' : '') + f.label + (f.unit ? ', ' + f.unit : ''); };
+  return {head: ['№ исследования', 'Дата', 'Пол', 'Рост, см', 'Вес, кг', 'Ритм', 'ЧСС, уд/мин', 'САД, мм рт. ст.', 'ДАД, мм рт. ст.', 'ППТ, м²', 'ИМТ, кг/м²', ...use.map(name), 'Описание', 'Заключение', 'Статус'],
+    rows: data.map(d => [...d.meta, ...d.size, ...use.map(id => d.values[id]), ...d.end])};
+}
 const itemText = x => `${x.label} ${x.text}${x.unit ? (x.unit === '%' ? '%' : ' ' + x.unit) : ''}`;
 
 function ruleText() {

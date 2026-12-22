@@ -42,3 +42,9 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 
 #conclusion{field-sizing:content;min-height:300px}
+#tableCard .head{margin:0 0 6px}#tableCard h2{margin:0}
+.scroll{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:9px;margin-top:10px}
+#table{border-collapse:separate;border-spacing:0;font-size:14px}#table th,#table td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;background:var(--card)}
+#table thead th{position:sticky;top:0;z-index:1;background:var(--soft);min-width:96px;max-width:190px;font-weight:600}#table th:first-child{position:sticky;left:0;z-index:1}#table thead th:first-child{z-index:2}
+#table td div{max-width:260px;max-height:4.4em;overflow:hidden}#table .num{text-align:right;font-variant-numeric:tabular-nums}#table button{white-space:nowrap}
+#table td:nth-child(2){white-space:nowrap}#table thead th{min-width:120px;max-width:220px}

@@ -50,8 +50,17 @@ function docx() {
   const xml = doc.replace(/\{\{(\w+)\}\}/g, (_, id) => esc(own[id] ?? shown(id).text).replace(/\n/g, '</w:t><w:br/><w:t xml:space="preserve">'));
   return zip({...BLANK, 'word/document.xml': xml}, MAIN + 'wordprocessingml.document');
 }
+const colName = i => (i > 25 ? colName(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + i % 26);
 function xlsx() {
   const rows = [['Эхокардиография'], ...metaLine(), [], ['Показатель', 'Значение', 'Единица'], ...filledGroups().flatMap(g => [[g.title], ...g.items.map(x => [x.label, toNum(x.text) ?? x.text, x.unit])]), [], ['Описание'], [state.description], [], ['Заключение'], [state.conclusion], [], [FOOT()]];
-  const sheet = `${XML}<worksheet xmlns="${OX}spreadsheetml/2006/main"><cols><col min="1" max="1" width="44" customWidth="1"/><col min="2" max="3" width="17" customWidth="1"/></cols><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, j) => { const ref = 'ABC'[j] + (i + 1); return v === '' || v == null ? '' : typeof v === 'number' ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`; }).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  return book(rows, '<cols><col min="1" max="1" width="44" customWidth="1"/><col min="2" max="3" width="17" customWidth="1"/></cols>');
+}
+// Общая таблица: первая строка и первый столбец закреплены, включён фильтр.
+function studiesXlsx(list) {
+  const {head, rows} = studyTable(list, true), last = colName(head.length - 1);
+  return book([head, ...rows], `<sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="${head.length}" width="18" customWidth="1"/></cols>`, `<autoFilter ref="A1:${last}${rows.length + 1}"/>`);
+}
+function book(rows, before = '', after = '') {
+  const sheet = `${XML}<worksheet xmlns="${OX}spreadsheetml/2006/main">${before}<sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, j) => { const ref = colName(j) + (i + 1); return v === '' || v == null ? '' : typeof v === 'number' ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`; }).join('')}</row>`).join('')}</sheetData>${after}</worksheet>`;
   return zip({'[Content_Types].xml': types([['/xl/workbook.xml', 'spreadsheetml.sheet.main'], ['/xl/worksheets/sheet1.xml', 'spreadsheetml.worksheet']]), '_rels/.rels': rels([['officeDocument', 'xl/workbook.xml']]), 'xl/workbook.xml': `${XML}<workbook xmlns="${OX}spreadsheetml/2006/main" xmlns:r="${OX}officeDocument/2006/relationships"><sheets><sheet name="ЭхоКГ" sheetId="1" r:id="rId1"/></sheets></workbook>`, 'xl/_rels/workbook.xml.rels': rels([['worksheet', 'worksheets/sheet1.xml']]), 'xl/worksheets/sheet1.xml': sheet}, MAIN + 'spreadsheetml.sheet');
 }
