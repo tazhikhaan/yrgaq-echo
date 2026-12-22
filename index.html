@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YRGAQ AI</title>
+<meta name="claude:search" content="Тестовый сайт для протокола эхокардиографии: таблица показателей, автоматические расчёты, черновик заключения по правилам или с ИИ, список сохранённых исследований, раздел обучения с правилами, конспектами и образцами врача. Врач вводит измерения, проверяет и правит текст, копирует его или скачивает Word и Excel. Зелёный медицинский интерфейс, только вымышленные данные. ЭхоКГ, echo report.">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#protocol"><span class="logo" aria-hidden="true">♥</span><span><b>YRGAQ AI</b><small>by Rizvanova Lyazzat</small></span></a>
+  <nav aria-label="Разделы"><a href="#protocol" data-tab="protocol">Протокол</a><a href="#studies" data-tab="studies">Исследования <span id="studyCount"></span></a><a href="#training" data-tab="training">Обучение</a><a href="#about" data-tab="about">О сайте</a></nav>
+</div></header>
+<p class="note"><span class="wrap">Тестовая версия. Вводите только вымышленные данные: без ФИО, ИИН и дат рождения. Любое заключение проверяет врач.</span></p>
+
+<main class="wrap">
+<section id="view-protocol">
+  <div class="head"><h1>Протокол ЭхоКГ</h1>
+    <div class="btns"><button id="newBtn">Новое</button><button id="exampleBtn">Пример</button><button id="pasteBtn">Вставить из Excel</button></div></div>
+
+  <div class="card"><h2>Данные исследования</h2><div class="meta" id="meta"></div><div class="stats" id="stats" aria-live="polite"></div></div>
+  <ul class="warns" id="warns" aria-live="polite"></ul>
+  <div class="chips scroll" id="chips"></div>
+  <div class="groups" id="groups"></div>
+
+  <div class="card"><h2><label for="description">Описание врача</label></h2>
+    <p class="hint">То, что видно на снимках: створки, кальцинаты, локальная сократимость, перикард.</p>
+    <textarea id="description" rows="5" placeholder="Например: АК трёхстворчатый, створки подвижны. Нарушений локальной сократимости не выявлено."></textarea></div>
+
+  <div class="card result" id="result"><h2><label for="conclusion">Заключение</label></h2>
+    <div class="btns"><button class="main" id="aiBtn" disabled>Черновик с ИИ</button><button id="stopBtn" hidden>Остановить</button><button id="ruleBtn">Собрать без ИИ</button></div>
+    <p class="hint" id="aiState" role="status">ИИ подключается…</p>
+    <textarea id="conclusion" rows="14" placeholder="Здесь появится заключение. Его можно править."></textarea>
+    <div id="checks" hidden><h3>Проверить врачу</h3><ul id="checkList"></ul></div>
+    <p class="hint" id="usedKb"></p>
+    <div id="teach" hidden><h3>Научить ИИ на этой правке</h3><p>Вы изменили черновик ИИ. Сайт может сравнить два текста и предложить общие правила. Действовать будут только те, которые вы примете.</p><div class="btns"><button id="teachBtn">Предложить правила</button></div><div id="proposals"></div></div>
+    <form id="askForm"><label for="ask">Попросить ИИ исправить черновик</label><div class="row"><input id="ask" autocomplete="off" placeholder="Например: сделай короче, начни с функции ЛЖ"><button id="askBtn" disabled>Исправить</button></div></form>
+    <label class="tick"><input type="checkbox" id="reviewed"> Врач проверил текст</label>
+    <div class="btns"><button id="copyBtn">Копировать протокол</button><button id="wordBtn">Word на бланке</button><button id="excelBtn">Скачать Excel</button><button id="sampleBtn">В образцы для ИИ</button></div>
+  </div>
+  <div class="bar"><span id="filled"></span><div class="btns"><button class="main" id="saveBtn">Сохранить</button><button data-go="result">К заключению</button></div></div>
+</section>
+
+<section id="view-studies" hidden>
+  <div class="head"><h1>Исследования</h1><div class="btns"><button class="main" id="newBtn2">Новое исследование</button></div></div>
+  <label class="find" for="search">Поиск по номеру или тексту<input id="search" type="search" autocomplete="off"></label>
+  <p class="hint" id="storeState" role="status">Загружаю исследования…</p>
+  <div id="list"></div>
+</section>
+
+<section id="view-training" hidden>
+  <div class="head"><h1>Обучение ИИ</h1></div>
+  <p class="lead">Перед каждым черновиком ИИ читает то, что врач записал здесь. Правила врача важнее общих рекомендаций.</p>
+  <p class="hint" id="kbState" role="status">Загружаю базу знаний…</p>
+  <div class="card"><h2>Правила врача</h2><p class="hint">Одно правило, одна мысль: когда и как писать.</p>
+    <form id="ruleForm" class="edit"><label for="newRule">Новое правило</label><textarea id="newRule" rows="3" placeholder="Например: заключение начинай с систолической функции ЛЖ и ФВ, затем клапаны."></textarea><div class="btns"><button class="main">Добавить правило</button></div></form>
+    <div id="kb-rule"></div></div>
+  <details class="card"><summary>Нормы из бланков центра</summary><p class="hint">Взяты из бланков как есть, размеры переведены в см. Отметьте верные: сайт начнёт показывать «выше» или «ниже нормы», а ИИ будет опираться на эту оценку. <b id="normCount"></b></p>
+    <div class="btns edit"><button id="normAll">Подтвердить все</button><button id="normNone">Снять все</button></div><div id="normList"></div></details>
+  <div class="card"><h2>Конспекты и файлы</h2><p class="hint">Рекомендации, лекции, внутренние протоколы. Подходят PDF с текстом, Word (.docx) и .txt. Без данных пациентов.</p>
+    <div class="btns edit"><button id="noteBtn">Написать конспект</button><button id="fileBtn">Загрузить файл</button><input type="file" id="file" accept=".pdf,.docx,.txt,.md" hidden></div>
+    <div id="kb-note"></div></div>
+  <div class="card"><h2>Образцовые заключения</h2><p class="hint">С них ИИ берёт стиль и порядок, но не числа и находки. Чтобы добавить образец из протокола, нажмите там «В образцы для ИИ».</p>
+    <div class="btns edit"><button id="sampleNew">Вставить готовое заключение</button></div>
+    <div id="kb-sample"></div></div>
+</section>
+
+<section id="view-about" hidden>
+  <h1>О сайте</h1>
+  <div class="card"><h2>Как проверить</h2><ol><li>Откройте «Протокол». Там уже загружен вымышленный пример.</li><li>Измените показатели. Значения с пометкой «расчёт» считаются сами. Чтобы заменить расчёт, введите своё число.</li><li>Нажмите «К заключению». <span id="howAi">ИИ сразу напишет заключение на странице. В первый раз Claude попросит разрешение.</span> Word можно скачать дополнительно.</li><li>Исправьте текст, отметьте «Врач проверил текст» и сохраните.</li></ol></div>
+  <div class="card"><h2>Как работает ИИ</h2><p id="noAi" hidden><b>В этой версии ИИ пока не подключён.</b> Ниже описано, как он будет работать.</p><p>ИИ получает показатели, расчёты и описание врача и пишет черновик. Снимки он не видит. После ответа сайт сверяет каждое число в тексте с введёнными данными и показывает те, которых в них нет.</p><p>Сама модель не переобучается. Перед ответом она читает раздел «Обучение»: включённые правила, подходящие конспекты и до трёх образцов. Если правило удалить или выключить, оно перестаёт действовать со следующего черновика.</p><p>«Собрать без ИИ» перечисляет все заполненные показатели без оценки нормы и патологии.</p></div>
+  <div class="card"><h2>Формулы</h2><dl id="formulas"></dl></div>
+  <div class="card"><h2>Чего здесь пока нет</h2><p>Загрузки снимков с аппарата, связи с Damumed и электронной подписи. Для реальных пациентов сайт не предназначен.</p></div>
+</section>
+</main>
+
+<dialog id="pasteDlg"><form method="dialog"><h2>Вставить из Excel</h2><p>Скопируйте два столбца: название показателя и значение.</p><label for="pasteArea">Данные</label><textarea id="pasteArea" rows="9" placeholder="КДО ЛЖ&#9;120&#10;КСО ЛЖ&#9;48&#10;TAPSE&#9;2,3"></textarea><div class="btns"><button value="no">Отмена</button><button class="main" value="yes">Вставить</button></div></form></dialog>
+<dialog id="kbDlg"><form method="dialog"><h2 id="kbHead"></h2><p class="hint" id="kbInfo"></p><label for="kbTitle" id="kbTitleL">Название<input id="kbTitle" autocomplete="off"></label><label for="kbText">Текст</label><textarea id="kbText" rows="12"></textarea><div class="btns"><button type="button" id="digestBtn">Сделать конспект с ИИ</button><button value="no">Отмена</button><button type="button" class="main" id="kbSave">Сохранить</button></div></form></dialog>
+<dialog id="askDlg"><form method="dialog"><h2 id="askTitle"></h2><p id="askText"></p><div class="btns"><button value="no">Отмена</button><button class="main" value="yes" id="askYes"></button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script src="fields.js"></script><script src="calc.js"></script><script src="export.js"></script><script src="app.js"></script>
+</body></html>
